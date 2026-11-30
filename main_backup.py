@@ -7,7 +7,7 @@ sys.path.append(os.path.dirname(__file__))
 
 from Vchatbackup import create_backup as vchat_backup
 from VCPServerbackup import backup_user_data_fast as vcp_server_backup
-from upload_jianguoyun import main as upload_main
+from upload_jianguoyun import main as package_and_upload
 
 def load_env(env_path):
     config = {}
@@ -57,7 +57,7 @@ def main():
     print("-" * 50)
 
     # 1. 执行 Vchat 备份
-    print("\n[1/2] 开始备份 Vchat (前端)...")
+    print("\n[1/3] 开始备份 Vchat (前端)...")
     # Vchatbackup.py 内部会处理 AppData 逻辑
     # 根据 config.env，如果 VchatCache 为 false，则不备份附件和TTS缓存
     vchat_res = vchat_backup(
@@ -73,7 +73,7 @@ def main():
         print("Vchat 备份失败，请检查路径是否正确。")
 
     # 2. 执行 VCPServer 备份
-    print("\n[2/2] 开始备份 VCPServer (后端)...")
+    print("\n[2/3] 开始备份 VCPServer (后端)...")
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     vcp_filename = os.path.join(output_dir, f"VCPServer_Backup_{timestamp}.zip")
     
@@ -85,13 +85,15 @@ def main():
     except Exception as e:
         print(f"VCPServer 备份失败: {e}")
 
-    # 3. 坚果云上传集成
-    if config.get("JianguoyunDEV", "false").lower() == "true":
-        print("\n[3/3] 正在准备合并并上传至坚果云...")
+    # 3. 合并本轮备份，按配置决定是否上传
+    if vchat_res and vcp_res:
+        print("\n[3/3] 正在生成整体备份...")
         try:
-            upload_main()
+            package_and_upload(vchat_res, vcp_filename)
         except Exception as e:
-            print(f"上传过程中出现错误: {e}")
+            print(f"合并或上传过程中出现错误: {e}")
+    else:
+        print("\n[3/3] 本轮前端或后端备份失败，跳过整体打包和上传。")
 
     print("\n" + "="*50)
     print("所有备份任务处理完毕")
